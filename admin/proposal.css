@@ -24,3 +24,6 @@
   size: A4;
   margin: 10mm 0;
 }
+:root {
+  color-scheme: only light;
+}
