@@ -4,3 +4,23 @@
 .payment{background:#eef6fa;border:1px solid #cce2ec;border-radius:6px;padding:12px 16px;margin:0 0 15px;break-inside:avoid}.payment h2{font-size:12px;margin:0 0 7px}.payment-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px 22px}.payment p{font-size:10px;margin:0;color:#34546e}.payment strong{color:#122e49}.payment .beneficiary{grid-column:1/-1}.payment .pix-key{font-size:13px;color:#087fa7;font-weight:bold;white-space:nowrap}.payment small{display:block;font-size:9px;color:#52657b;margin-top:7px}@media(min-width:501px),print{.head{padding:16px 30px}.content{padding:18px 30px 15px}.title-row{margin-bottom:13px}.client{margin-bottom:13px}.scope{margin-bottom:13px}td{padding:8px}.conditions{gap:8px 24px;margin-bottom:13px}.footer{margin-top:12px}.notice{margin-bottom:13px}.total-wrap{margin:10px 0 13px}}@media(max-width:500px){.payment-grid{grid-template-columns:1fr}.payment .beneficiary{grid-column:auto}}@media(min-width:501px),print{body{line-height:1.4}.brand img{width:52px;height:52px}.client{padding:10px 14px}.title-row{margin-bottom:10px}td{padding:7px 8px}.conditions{margin-bottom:10px}.payment{padding:10px 14px;margin-bottom:12px}.notice{padding:8px 0;margin-bottom:12px}.approval p{margin-top:3px}.footer{margin-top:10px}}
 
 .paper p,.paper td,.paper strong,.paper h1,.paper .subtitle{overflow-wrap:anywhere}.scope p,.condition p,.notice{white-space:pre-wrap}.ref{white-space:normal;max-width:220px;overflow-wrap:anywhere}.client strong{overflow-wrap:anywhere}.total{width:auto;min-width:290px;gap:18px}.paper thead{display:table-header-group}.paper h2{break-after:avoid}.paper tr{break-inside:avoid}@media print{.paper{min-height:0}.head{break-inside:avoid}.print-toolbar{display:none}}
+.proposal-page .head {
+  background: #142b43;
+}
+.proposal-page .total {
+  background: #087ba3;
+  border-left: 0;
+  color: white;
+}
+.proposal-page .total span,
+.proposal-page .total strong {
+  color: inherit;
+}
+.proposal-page .quote-group {
+  background: #f3f7fa;
+  break-after: avoid;
+}
+@page {
+  size: A4;
+  margin: 10mm 0;
+}
