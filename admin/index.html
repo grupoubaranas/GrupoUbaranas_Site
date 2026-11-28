@@ -26,8 +26,8 @@
 
     <script src="/admin/supabase-config.js?v=2" defer></script>
 
-    <script src="/admin/documents.js?v=3" defer></script>
-    <script src="/admin/quotes.js?v=2" defer></script><script src="/admin/proposal.js?v=1" defer></script>
+    <script src="/admin/documents.js?v=4" defer></script>
+    <script src="/admin/quotes.js?v=5" defer></script><script src="/admin/proposal.js?v=4" defer></script>
     <script src="/admin/team.js?v=1" defer></script>
     <script src="/admin/admin.js?v=5" defer></script>
   </head>
@@ -545,17 +545,82 @@
           </section>
 
           <section class="panel" id="orcamentos">
-            <div class="panel-header"><div class="panel-title"><h3>Orçamentos / propostas</h3><p>Selecione uma OS em aberto. Preencha o escopo e as condições antes de emitir a proposta para o cliente.</p></div></div>
+            <div class="panel-header"><div class="panel-title"><h3>Orçamentos / propostas</h3><p>Crie uma proposta para uma obra ou vincule uma OS em aberto.</p></div></div>
             <div class="panel-body">
+              <nav class="form-actions" id="quoteNavigation" aria-label="Orçamentos">
+                <button class="btn btn-secondary" type="button" data-quote-target="quoteEditor">Novo orçamento</button>
+                <button class="btn btn-secondary" type="button" data-quote-target="quoteHistory">Meus orçamentos</button>
+                <button class="btn btn-secondary" type="button" data-quote-target="quoteWorks">Obras</button>
+                <button class="btn btn-secondary" type="button" data-quote-target="quoteReference">Tabelas de referência</button>
+                <button class="btn btn-secondary" type="button" data-quote-target="quoteCustomServices">Serviços personalizados</button>
+                <button class="btn btn-secondary" type="button" data-quote-target="quoteSettings">Configurações</button>
+              </nav>
               <details class="order-details" id="quoteEditor"><summary>Novo orçamento</summary>
                 <form id="quoteForm"><input type="hidden" id="quoteId">
-                  <div class="form-grid"><div class="form-group"><label for="quoteOrder">OS em aberto</label><select class="form-select" id="quoteOrder" required><option value="">Carregando OS...</option></select></div><div class="form-group"><label for="quoteValidity">Válido até</label><input class="form-control" id="quoteValidity" type="date" required></div></div>
-                  <div id="quoteItems"></div><button type="button" id="addQuoteItem" class="btn btn-secondary">Adicionar item</button>
+                  <div class="form-grid"><div class="form-group"><label for="quoteOrder">OS em aberto (opcional)</label><select class="form-select" id="quoteOrder"><option value="">Carregando OS...</option></select></div><div class="form-group"><label for="quoteValidity">Válido até</label><input class="form-control" id="quoteValidity" type="date" required></div></div>
+                  <div class="form-grid" id="quoteStandalone">
+                    <div class="form-group"><label for="quoteWork">Obra</label><select class="form-select" id="quoteWork"><option value="">Selecione uma obra</option></select></div>
+                    <div class="form-group"><label for="quoteTitle">Serviço</label><input class="form-control" id="quoteTitle" maxlength="500"></div>
+                  </div>
+                  <div class="form-group">
+                    <label for="quoteMode">Modalidade</label>
+                    <select class="form-select" id="quoteMode"><option value="completo">Fornecimento completo</option><option value="mao_obra">Somente mão de obra</option></select>
+                  </div>
+                  <details class="order-details" id="quoteReference">
+                    <summary>Tabelas de referência SINAPI</summary>
+                    <p class="document-help"><a href="https://www.caixa.gov.br/poder-publico/modernizacao-gestao/sinapi/paginas/default.aspx" target="_blank" rel="noopener">Relatórios mensais da CAIXA</a></p>
+                    <div class="form-grid">
+                      <div class="form-group"><label for="sinapiMonth">Competência</label><input class="form-control" id="sinapiMonth" type="month" value="2026-10"></div>
+                      <div class="form-group"><label for="sinapiState">Estado</label><select class="form-select" id="sinapiState"><option>SP</option><option>RJ</option></select></div>
+                      <div class="form-group"><label for="sinapiRegime">Encargos</label><select class="form-select" id="sinapiRegime"><option value="nao_desonerado">Não desonerado</option><option value="desonerado">Desonerado</option></select></div>
+                      <div class="form-group"><label for="sinapiTerm">Código ou descrição</label><input class="form-control" id="sinapiTerm" maxlength="120"></div>
+                    </div>
+                    <button type="button" id="sinapiSearch" class="btn btn-secondary">Buscar serviços</button>
+                    <div id="sinapiRepriceControls" hidden>
+                      <label><input type="checkbox" id="sinapiReplaceOverrides"> Recalcular também preços ajustados manualmente</label>
+                      <button type="button" id="sinapiReprice" class="btn btn-secondary">Recalcular cópia com a tabela selecionada</button>
+                    </div>
+                    <p id="sinapiStatus" role="status"></p>
+                    <div id="sinapiResults"></div>
+                  </details>
+                  <div id="quoteItems"></div><button type="button" id="addQuoteItem" class="btn btn-secondary">Adicionar item manual</button>
+                  <div class="form-grid">
+                    <div class="form-group"><label for="quoteBDI">BDI (%)</label><input id="quoteBDI" class="form-control" type="number" min="0" max="999.99" step="0.01" value="0" required></div>
+                    <div class="form-group"><label for="quoteExpenses">Despesas adicionais (R$)</label><input id="quoteExpenses" class="form-control" type="number" min="0" max="9999999.99" step="0.01" value="0" required></div>
+                    <div class="form-group"><label for="quoteDiscount">Desconto (%)</label><input id="quoteDiscount" class="form-control" type="number" min="0" max="100" step="0.01" value="0" required></div>
+                  </div>
                   <div class="form-group"><label for="quoteCondition_escopo">O que será realizado</label><textarea class="form-textarea" id="quoteCondition_escopo" maxlength="3000" placeholder="Descreva o escopo. Se vazio, será usado o serviço da OS."></textarea></div><div class="form-group"><label for="quoteCondition_pagamento">Condições de pagamento</label><textarea class="form-textarea" id="quoteCondition_pagamento" maxlength="3000" placeholder="Informe entrada, parcelas e vencimentos acordados."></textarea></div><div class="form-group"><label for="quoteCondition_prazo">Prazo de execução</label><textarea class="form-textarea" id="quoteCondition_prazo" maxlength="3000" placeholder="Informe prazo e condições de agendamento."></textarea></div><div class="form-group"><label for="quoteCondition_materiais">Materiais e equipamentos</label><textarea class="form-textarea" id="quoteCondition_materiais" maxlength="3000" placeholder="Descreva o que está incluído e o que não está previsto."></textarea></div><div class="form-group"><label for="quoteCondition_garantia">Garantia e atendimento</label><textarea class="form-textarea" id="quoteCondition_garantia" maxlength="3000" placeholder="Informe as condições aplicáveis ao serviço."></textarea></div><p class="document-help">Os dados para pagamento são incluídos automaticamente na proposta salva. Revise as condições comerciais antes de enviar.</p><div class="form-group"><label for="quoteNotes">Observações adicionais</label><textarea class="form-textarea" id="quoteNotes" maxlength="5000" placeholder="Informe condições comerciais ou observações que precisam constar na proposta."></textarea></div>
                   <p class="quote-total">Total: <output id="quoteTotal">R$ 0,00</output></p>
                   <div class="form-actions"><button type="button" id="resetQuote" class="btn btn-secondary">Limpar formulário</button><button type="submit" id="saveQuote" class="btn btn-primary">Salvar orçamento</button></div>
                 </form>
               </details>
+              <details class="order-details" id="quoteWorks"><summary>Obras</summary>
+                <form id="quoteWorkForm" class="form-grid">
+                  <div class="form-group"><label for="workName">Nome da obra</label><input class="form-control" id="workName" maxlength="150" required></div>
+                  <div class="form-group"><label for="workClient">Cliente</label><input class="form-control" id="workClient" list="quoteClients" maxlength="200" required><datalist id="quoteClients"></datalist></div>
+                  <div class="form-group"><label for="workAddress">Endereço</label><input class="form-control" id="workAddress" maxlength="300" required></div>
+                  <div class="form-actions"><button class="btn btn-primary" type="submit">Cadastrar obra</button></div>
+                </form>
+                <ul id="quoteWorkList" aria-live="polite"></ul>
+              </details>
+              <details class="order-details" id="quoteCustomServices"><summary>Serviços personalizados</summary>
+                <form id="quoteCustomForm" class="form-grid">
+                  <div class="form-group"><label for="customDescription">Descrição</label><input class="form-control" id="customDescription" maxlength="500" required></div>
+                  <div class="form-group"><label for="customUnit">Unidade</label><input class="form-control" id="customUnit" maxlength="30" required></div>
+                  <div class="form-group"><label for="customPrice">Preço unitário (R$)</label><input class="form-control" id="customPrice" type="number" min="0" max="10000000" step="0.01" required></div>
+                  <div class="form-actions"><button class="btn btn-primary" type="submit">Cadastrar serviço</button></div>
+                </form>
+                <div id="quoteCustomList" aria-live="polite"></div>
+              </details>
+              <details class="order-details" id="quoteSettings"><summary>Configurações</summary>
+                <form id="quoteSettingsForm" class="form-grid">
+                  <div class="form-group"><label for="quoteDefaultValidity">Validade padrão (dias)</label><input class="form-control" id="quoteDefaultValidity" type="number" min="1" max="365" step="1" value="15" required></div>
+                  <div class="form-group"><label for="quoteDefaultState">Estado padrão</label><select class="form-select" id="quoteDefaultState"><option>SP</option><option>RJ</option></select></div>
+                  <div class="form-group"><label for="quoteDefaultRegime">Encargos padrão</label><select class="form-select" id="quoteDefaultRegime"><option value="nao_desonerado">Não desonerado</option><option value="desonerado">Desonerado</option></select></div>
+                  <div class="form-actions"><button class="btn btn-primary" type="submit">Salvar neste navegador</button></div>
+                </form>
+              </details>
+              <h4 id="quoteHistory">Meus orçamentos</h4>
               <div id="quoteList" aria-live="polite"><p>Carregando orçamentos...</p></div>
             </div>
           </section>
