@@ -68,8 +68,10 @@ assert(docs.open(docs.report(order), "report", order.numero));
 assert.equal(popup.opener, null);
 assert(html.includes("/admin/documents.css"));
 assert(!html.includes('name="color-scheme"'));
+const printReport = printHandler;
 assert(docs.open("<article>Proposta de teste</article>", "proposal", "Proposta"));
-assert(html.includes('/admin/proposal.css?v=3'));
+assert(html.includes("Baixar PDF para imprimir"));
+assert(html.includes('/admin/proposal.css?v=4'));
 assert(html.includes('<meta name="color-scheme" content="only light">'));
 assert(html.indexOf('name="color-scheme"') < html.indexOf('rel="stylesheet"'));
 const source = fs
@@ -82,7 +84,7 @@ context.window.open = () => {
 };
 context.testApi.printSavedOrder({ ...order, visivelNoPortal: false }, "label");
 (async () => {
-  await printHandler();
+  await printReport();
   assert(popup.printed);
   console.log(
     "PASS: relatório, resumo, etiqueta, QR local, escape HTML, datas, link codificado, impressão e bloqueio de etiqueta privada.",
