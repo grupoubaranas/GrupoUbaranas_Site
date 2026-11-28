@@ -60,6 +60,8 @@ window.UbaranasProposalPdf = (() => {
         line("(21) 97743-3837 · grupoubaranas.com.br", right, 9, { size: 8, color: "#ffffff", align: "right" });
         line("contato@grupoubaranas.com.br", right, 13, { size: 8, color: "#ffffff", align: "right" });
         line("CNPJ 49.187.630/0001-06", right, 17, { size: 8, color: "#ffffff", align: "right" });
+      } else {
+        line(textOf(paper.querySelector(".ref strong")), right, 10.5, { size: 9, color: "#ffffff", align: "right" });
       }
       y = first ? 34 : 23;
     }
@@ -79,6 +81,13 @@ window.UbaranasProposalPdf = (() => {
       }
       y += after;
     }
+    function wrap(value, width, size = 9, bold = false) {
+      pdf.setFont("helvetica", bold ? "bold" : "normal").setFontSize(size);
+      return value ? pdf.splitTextToSize(printable(value), width) : [];
+    }
+    function drawLines(lines, x, top, options = {}, step = 4) {
+      for (const [index, text] of lines.entries()) line(text, x, top+index*step, options);
+    }
     const el = selector => paper.querySelector(selector);
     function words(element) {
       return element ? [...element.childNodes].map(node => node.nodeName === "BR" ? "\n" : node.textContent + (node.nodeName === "STRONG" ? "\n" : "")).join("").trim() : "";
@@ -94,12 +103,27 @@ window.UbaranasProposalPdf = (() => {
       y += 7;
     }
     page(true);
-    paragraph(textOf(el("h1")), { size: 19, bold: true });
-    paragraph(textOf(el(".subtitle")));
-    paragraph(words(el(".ref")), { after: 3 });
-    for (const entry of paper.querySelectorAll(".client > div")) {
-      paragraph([...entry.children].map(textOf).join("\n"), { after: 3 });
+    const titleLines = wrap(textOf(el("h1")),115,19,true);
+    const subtitleLines = wrap(textOf(el(".subtitle")),115);
+    const referenceLines = wrap(words(el(".ref")),62);
+    drawLines(titleLines,left,y,{size:19,bold:true},8);
+    drawLines(subtitleLines,left,y+titleLines.length*8);
+    drawLines(referenceLines,right,y-3,{align:"right"});
+    y += Math.max(titleLines.length*8+subtitleLines.length*4,referenceLines.length*4)+3;
+
+    const clientColumns = [...paper.querySelectorAll(".client > div")].map(entry => ({
+      label: textOf(entry.firstElementChild),
+      values: [...entry.children].slice(1).flatMap(value => wrap(textOf(value),85))
+    }));
+    const clientHeight = 11+4*Math.max(0,...clientColumns.map(column => column.values.length));
+    reserve(clientHeight);
+    box(left,y,right-left,clientHeight-2,pale);
+    for (const [column,entry] of clientColumns.entries()) {
+      const x = left+4+column*93;
+      line(entry.label,x,y+4.5,{size:8,bold:true,color:blue});
+      drawLines(entry.values,x,y+9);
     }
+    y += clientHeight;
     paragraph("Escopo dos serviços", { size: 12, bold: true, before: 3 });
     paragraph(textOf(el(".scope > p")), { after: 5 });
 
@@ -109,16 +133,21 @@ window.UbaranasProposalPdf = (() => {
     if (rows.length) {
       reserve(15);
       tableHeader();
-      for (const [index, row] of rows.entries()) {
+      const measured = rows.map(row => {
         const cells = [...row.cells].map(textOf);
         const group = cells.length === 1;
         pdf.setFont("helvetica", group ? "bold" : "normal").setFontSize(8);
         const wrapped = cells.map((cell, i) => pdf.splitTextToSize(printable(cell), group ? 180 : columns[i].width));
-        const height = Math.max(...wrapped.map(value => value.length)) * 3.6 + 3;
-        if (y + height + (group ? 8 : 0) > bottom) { page(false); tableHeader(); }
+        const height = Math.max(...wrapped.map(value => value.length)) * 3.2 + 2.4;
+        return {group,wrapped,height};
+      });
+      for (const [index,{group,wrapped,height}] of measured.entries()) {
+        const followingSpace = (group ? measured[index+1]?.height ?? 0 : 0)
+          + (index === rows.length-1 || (group && index === rows.length-2) ? 19 : 0);
+        if (y + height + followingSpace > bottom) { page(false); tableHeader(); }
         if (group || index % 2 === 0) box(left, y, right-left, height, pale);
         for (const [i, values] of wrapped.entries()) {
-          for (const [j, value] of values.entries()) line(value, columns[i].x, y+4+j*3.6, { size: 8, bold: group });
+          for (const [j, value] of values.entries()) line(value, columns[i].x, y+3.5+j*3.2, { size: 8, bold: group });
         }
         y += height;
       }
@@ -130,20 +159,75 @@ window.UbaranasProposalPdf = (() => {
     y += 19;
     reserve(13);
     paragraph("Condições da proposta", { size: 12, bold: true });
-    for (const condition of paper.querySelectorAll(".condition")) {
-      reserve(12);
-      paragraph(textOf(condition.querySelector("strong")), { bold: true, before: 1 });
-      paragraph(textOf(condition.querySelector("p")), { after: 2 });
+    const conditions = [...paper.querySelectorAll(".condition")].map(condition => ({
+      title: textOf(condition.querySelector("strong")),
+      text: textOf(condition.querySelector("p"))
+    }));
+    const columnWidth = (right-left-12)/2;
+    for (let index = 0; index < conditions.length; index += 2) {
+      const pair = conditions.slice(index,index+2).map(condition => ({
+        ...condition, lines:wrap(condition.text,columnWidth)
+      }));
+      if (pair.some(condition => condition.lines.length>7)) {
+        for (const condition of pair) {
+          reserve(12);
+          paragraph(condition.title,{bold:true,before:1});
+          paragraph(condition.text,{after:2});
+        }
+      } else {
+        const height = 7+Math.max(...pair.map(condition=>condition.lines.length))*4;
+        reserve(height);
+        for (const [column,condition] of pair.entries()) {
+          const x = left+column*(columnWidth+12);
+          line(condition.title,x,y+1,{bold:true});
+          drawLines(condition.lines,x,y+5);
+        }
+        y += height;
+      }
     }
+    const approvalTitle = wrap(textOf(el(".approval strong")),110,9,true);
+    const approvalText = wrap(textOf(el(".approval p")),110);
+    const signature = wrap(textOf(el(".signature")),58,8);
+    const closingHeight = 7+4*Math.max(approvalTitle.length+approvalText.length,signature.length);
+    const notice = textOf(el(".notice"));
+    const noticeHeight = notice ? 4+wrap(notice,right-left).length*4.2 : 0;
     if (el(".payment")) {
-      reserve(13);
-      paragraph("Dados para pagamento", { size: 12, bold: true, before: 3 });
-      for (const entry of paper.querySelectorAll(".payment p, .payment small")) paragraph(textOf(entry));
+      const payment = el(".payment");
+      const inset = 4;
+      const x = left+inset;
+      const gap = 10;
+      const width = right-left-2*inset;
+      const methodWidth = (width-gap)/2;
+      const beneficiary = wrap(textOf(payment.querySelector(".beneficiary")),width);
+      const methods = [...payment.querySelectorAll(".payment-grid > div")].map(method =>
+        [...method.querySelectorAll("p")].flatMap(entry => wrap(textOf(entry),methodWidth)));
+      const details = Math.max(0,...methods.map(method => method.length));
+      const note = wrap(textOf(payment.querySelector("small")),width,8);
+      const height = 12+(beneficiary.length+details+note.length)*4;
+      if (height <= bottom-23) {
+        const closingBlock = height+noticeHeight+closingHeight;
+        reserve(closingBlock <= bottom-23 ? closingBlock : height);
+        box(left,y,right-left,height-3,pale);
+        line("Dados para pagamento",x,y+5.5,{size:11,bold:true});
+        drawLines(beneficiary,x,y+10);
+        const methodY = y+11+beneficiary.length*4;
+        for (const [column,method] of methods.entries()) drawLines(method,x+column*(methodWidth+gap),methodY);
+        drawLines(note,x,methodY+details*4,{size:8});
+        y += height;
+      } else {
+        reserve(13);
+        paragraph("Dados para pagamento",{size:12,bold:true});
+        for (const entry of payment.querySelectorAll("p, small")) paragraph(textOf(entry));
+      }
     }
-    paragraph(textOf(el(".notice")), { before: 4 });
-    paragraph(textOf(el(".approval strong")), { before: 4, bold: true });
-    paragraph(textOf(el(".approval p")));
-    paragraph(textOf(el(".signature")), { before: 8 });
+    paragraph(notice, { before: 4 });
+    reserve(closingHeight);
+    drawLines(approvalTitle,left,y+4,{bold:true});
+    drawLines(approvalText,left,y+4+approvalTitle.length*4);
+    if (signature.length) {
+      pdf.setDrawColor(...rgb(navy)).setLineWidth(0.15).line(right-58,y+5,right,y+5);
+      drawLines(signature,right-29,y+9,{size:8,align:"center"});
+    }
     const pages = pdf.getNumberOfPages();
     pdf.setFont("helvetica","normal").setFontSize(8);
     const author = pdf.splitTextToSize(printable(textOf(el(".footer span:first-child"))), 125);
