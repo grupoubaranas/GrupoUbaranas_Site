@@ -32,6 +32,12 @@ window.UbaranasQuotes = (() => {
  let defaults={validity:15,uf:"SP",regime:"nao_desonerado"},latestMonth="2026-10";
  const math=window.UbaranasQuoteMath;
  const conditionFields=["escopo","pagamento","prazo","materiais","garantia","responsabilidades_cliente","consideracoes_gerais"];
+ const initialTerms={
+  responsabilidades_cliente:"Liberar o acesso ao local da obra.\nDisponibilizar um sanitário para a equipe de trabalho.",
+  consideracoes_gerais:"Esta proposta abrange os serviços e materiais discriminados no escopo.\nServiços ou materiais adicionais serão objeto de orçamento complementar, sujeito à aprovação do cliente antes da execução."
+ };
+ const termKeys=Object.keys(initialTerms);
+ let commercialDefaults={...initialTerms},usesNewQuoteDefaults=false;
  const referenceByRow=new WeakMap();
  const escape=value=>String(value??"").replace(/[&<>"']/g,char=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[char]));
  const open=order=>["rascunho","pendente","andamento"].includes(order.status);
@@ -57,6 +63,41 @@ window.UbaranasQuotes = (() => {
    defaults=values;
    context.notify("Configurações salvas","As preferências se aplicam aos próximos formulários neste navegador.","success");
   }catch{context.notify("Configurações indisponíveis","O navegador não permitiu salvar as preferências.","warning");}
+ }
+ async function loadCommercialDefaults(){
+  commercialDefaults={...initialTerms};
+  if(context.user?.id){
+   const {data,error}=await window.supabaseClient.from("orcamento_padroes_condicoes")
+    .select(termKeys.join(",")).eq("usuario_id",context.user.id).maybeSingle();
+   if(error)context.notify("Textos padrão indisponíveis","O formulário foi aberto com os textos iniciais. Atualize o painel para tentar carregar seus textos salvos.","warning");
+   else if(data)for(const key of termKeys)commercialDefaults[key]=data[key];
+  }
+  for(const key of termKeys)byId("quoteDefault_"+key).value=commercialDefaults[key];
+ }
+ async function saveCommercialDefaults(event){
+  event.preventDefault();
+  const button=event.currentTarget.querySelector("button[type=submit]");
+  if(button.disabled)return;
+  button.disabled=true;
+  const previous=commercialDefaults;
+  const values=Object.fromEntries(termKeys.map(key=>[key,byId("quoteDefault_"+key).value.trim()]));
+  try{
+   const {error}=await window.supabaseClient.from("orcamento_padroes_condicoes")
+    .upsert({usuario_id:context.user.id,...values},{onConflict:"usuario_id"});
+   if(error)throw error;
+   commercialDefaults=values;
+   for(const key of termKeys){
+    const field=byId("quoteCondition_"+key);
+    if(usesNewQuoteDefaults&&field.value===previous[key])field.value=values[key];
+   }
+   context.notify("Textos padrão salvos","Os próximos orçamentos usarão esses textos em qualquer dispositivo.","success");
+  }catch{context.notify("Textos padrão não salvos","Tente novamente antes de sair do painel.","warning");}
+  finally{button.disabled=false;}
+ }
+ function quoteAuthor(quote){
+  const saved=quote.criado_por_nome;
+  return quote.criado_por===context.user?.id&&context.profile?.nome&&saved?.trim().toLowerCase()==="administrador"
+   ?context.profile.nome:saved;
  }
  async function loadLatestMonth(){
   const {data,error}=await window.supabaseClient.from("sinapi_referencias").select("competencia").order("competencia",{ascending:false}).limit(1);
@@ -247,6 +288,8 @@ window.UbaranasQuotes = (() => {
  }
  function reset(){
   byId("quoteForm").reset();byId("quoteId").value="";byId("quoteItems").replaceChildren();
+  usesNewQuoteDefaults=true;
+  for(const key of termKeys)byId("quoteCondition_"+key).value=commercialDefaults[key];
   byId("sinapiRepriceControls").hidden=true;byId("sinapiResults").replaceChildren();byId("sinapiStatus").textContent="";
   const validity=new Date();validity.setDate(validity.getDate()+defaults.validity);byId("quoteValidity").value=`${validity.getFullYear()}-${String(validity.getMonth()+1).padStart(2,"0")}-${String(validity.getDate()).padStart(2,"0")}`;
   byId("sinapiMonth").value=latestMonth;
@@ -263,11 +306,12 @@ window.UbaranasQuotes = (() => {
   byId("quoteList").innerHTML=quotes.length?quotes.map(quote=>{
    const order=context.getOrders().find(order=>order.id===quote.ordem_id);
    const action=(key,label)=>`<button class="btn btn-secondary" type="button" data-quote-action="${key}" data-quote-id="${escape(quote.id)}">${label}</button>`;
-   return `<article class="quote-card"><header><h4>${escape(quote.numero)}</h4><strong>${math.money(quote.total)}</strong></header><p>${escape(quote.cliente)} · ${escape(order?.numero||quote.obra_nome||"OS vinculada")}</p><p>Cadastrado por: ${escape(quote.criado_por_nome)} · Validade: ${escape(String(quote.validade).split("-").reverse().join("/"))}</p>${action("pdf","Proposta detalhada")}${action("global","Proposta com valor global")}${(!quote.ordem_id||order&&open(order))?action("edit","Editar orçamento"):""}${action("duplicate","Duplicar")}</article>`;
+   return `<article class="quote-card"><header><h4>${escape(quote.numero)}</h4><strong>${math.money(quote.total)}</strong></header><p>${escape(quote.cliente)} · ${escape(order?.numero||quote.obra_nome||"OS vinculada")}</p><p>Cadastrado por: ${escape(quoteAuthor(quote))} · Validade: ${escape(String(quote.validade).split("-").reverse().join("/"))}</p>${action("pdf","Proposta detalhada")}${action("global","Proposta com valor global")}${(!quote.ordem_id||order&&open(order))?action("edit","Editar orçamento"):""}${action("duplicate","Duplicar")}</article>`;
   }).join(""):"<p class=\"document-help\">Nenhum orçamento cadastrado.</p>";
  }
  function fillEditor(quote,duplicate){
   reset();
+  usesNewQuoteDefaults=false;
   byId("sinapiRepriceControls").hidden=!duplicate||!quote.itens.some(item=>item.sinapi);
   if(!byId("sinapiRepriceControls").hidden)byId("sinapiRepriceControls").closest("details").open=true;
   byId("quoteId").value=duplicate?"":quote.id;
@@ -311,7 +355,9 @@ window.UbaranasQuotes = (() => {
  async function init(options){
   context=options;
   loadSettings();
+  await loadCommercialDefaults();
   byId("quoteSettingsForm").addEventListener("submit",saveSettings);
+  byId("quoteCommercialDefaultsForm").addEventListener("submit",saveCommercialDefaults);
   byId("quoteNavigation").addEventListener("click",event=>{
    const button=event.target.closest("[data-quote-target]");
    if(!button)return;
@@ -339,7 +385,7 @@ window.UbaranasQuotes = (() => {
    const action=button.dataset.quoteAction;
    if(action==="pdf"||action==="global"){
     const order=context.getOrders().find(order=>order.id===quote.ordem_id);
-    if(!window.UbaranasDocuments.open(window.UbaranasProposal.render(quote,order,{global:action==="global"}),"proposal",`Proposta ${quote.numero}`))context.notify("Janela bloqueada","Permita a abertura da proposta para imprimir ou salvar em PDF.","warning");
+    if(!window.UbaranasDocuments.open(window.UbaranasProposal.render({...quote,criado_por_nome:quoteAuthor(quote)},order,{global:action==="global"}),"proposal",`Proposta ${quote.numero}`))context.notify("Janela bloqueada","Permita a abertura da proposta para imprimir ou salvar em PDF.","warning");
    }else{
     fillEditor(quote,action==="duplicate");
    }
