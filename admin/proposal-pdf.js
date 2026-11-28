@@ -34,10 +34,14 @@ window.UbaranasProposalPdf = (() => {
     const logo = paper.querySelector(".brand img");
     await logo.decode();
     const canvas = document.createElement("canvas");
-    const scale = Math.min(1, 400 / Math.max(logo.naturalWidth, logo.naturalHeight));
-    canvas.width = Math.max(1, Math.round(logo.naturalWidth * scale));
-    canvas.height = Math.max(1, Math.round(logo.naturalHeight * scale));
-    canvas.getContext("2d").drawImage(logo, 0, 0, canvas.width, canvas.height);
+    // Crop the original logo to its visible mark and recolor the alpha mask.
+    canvas.width = 423;
+    canvas.height = 254;
+    const mark = canvas.getContext("2d");
+    mark.drawImage(logo,97,60,423,254,0,0,canvas.width,canvas.height);
+    mark.globalCompositeOperation = "source-in";
+    mark.fillStyle = "#ffffff";
+    mark.fillRect(0,0,canvas.width,canvas.height);
     const logoData = canvas.toDataURL("image/png");
     const pdf = new JsPdf({ unit: "mm", format: "a4", compress: true, putOnlyUsedFonts: true });
     let y;
@@ -52,14 +56,12 @@ window.UbaranasProposalPdf = (() => {
       box(0, 0, 210, 2, blue);
       box(0, 2, 210, first ? 23 : 13, navy);
       const aspect = canvas.width / canvas.height;
-      const badgeWidth = first ? 31 : 18, badgeHeight = first ? 19 : 10;
-      const badgeY = first ? 4 : 3.5;
-      const height = Math.min(badgeHeight-2, (badgeWidth-2)/aspect);
-      box(left,badgeY,badgeWidth,badgeHeight,"#ffffff");
-      pdf.addImage(logoData,"PNG",left+(badgeWidth-height*aspect)/2,badgeY+(badgeHeight-height)/2,height*aspect,height,"marca");
-      line("GRUPO UBARANAS", left + (first ? 36 : 22), first ? 12 : 10.5, { size: first ? 14 : 10, bold: true, color: "#ffffff" });
+      const height = first ? 19 : 10;
+      pdf.addImage(logoData,"PNG",left,first ? 4 : 3.5,height*aspect,height,"marca");
+      const textStart = left+height*aspect+6;
+      line("GRUPO UBARANAS", textStart, first ? 12 : 10.5, { size: first ? 14 : 10, bold: true, color: "#ffffff" });
       if (first) {
-        line("Elétrica · Automação · Segurança eletrônica", left + 36, 17, { color: "#dce7f0" });
+        line("Elétrica · Automação · Segurança eletrônica", textStart, 17, { color: "#dce7f0" });
         line("(21) 97743-3837 · grupoubaranas.com.br", right, 9, { size: 8, color: "#ffffff", align: "right" });
         line("contato@grupoubaranas.com.br", right, 13, { size: 8, color: "#ffffff", align: "right" });
         line("CNPJ 49.187.630/0001-06", right, 17, { size: 8, color: "#ffffff", align: "right" });

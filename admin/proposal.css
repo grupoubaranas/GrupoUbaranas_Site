@@ -40,12 +40,21 @@
   color: #087ba3;
   font-weight: bold;
 }
-.proposal-page .brand img {
-  width: 72px;
-  height: 62px;
-  padding: 6px;
-  background: white;
-  border-radius: 5px;
+.brand-mark {
+  position: relative;
+  flex: 0 0 96px;
+  aspect-ratio: 423 / 254;
+  overflow: hidden;
+}
+/* Trim the transparent padding in the original 563 × 443 logo. */
+.proposal-page .brand-mark img {
+  position: absolute;
+  width: 133.1%;
+  height: auto;
+  max-width: none;
+  left: -22.93%;
+  top: -23.62%;
+  filter: brightness(0) invert(1);
 }
 .proposal-page .ref strong {
   font-size: 15px;
