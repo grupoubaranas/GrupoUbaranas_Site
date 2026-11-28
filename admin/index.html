@@ -28,7 +28,7 @@
 
     <script src="/admin/proposal-pdf.js?v=4" defer></script>
     <script src="/admin/documents.js?v=8" defer></script>
-    <script src="/admin/quotes.js?v=6" defer></script><script src="/admin/proposal.js?v=6" defer></script>
+    <script src="/admin/quotes.js?v=7" defer></script><script src="/admin/proposal.js?v=6" defer></script>
     <script src="/admin/team.js?v=1" defer></script>
     <script src="/admin/admin.js?v=5" defer></script>
   </head>
@@ -621,6 +621,12 @@
                   <div class="form-group"><label for="quoteDefaultState">Estado padrão</label><select class="form-select" id="quoteDefaultState"><option>SP</option><option>RJ</option></select></div>
                   <div class="form-group"><label for="quoteDefaultRegime">Encargos padrão</label><select class="form-select" id="quoteDefaultRegime"><option value="nao_desonerado">Não desonerado</option><option value="desonerado">Desonerado</option></select></div>
                   <div class="form-actions"><button class="btn btn-primary" type="submit">Salvar neste navegador</button></div>
+                </form>
+                <form id="quoteCommercialDefaultsForm" class="form-grid">
+                  <div class="form-group"><label for="quoteDefault_responsabilidades_cliente">Serviços por conta do cliente (padrão)</label><textarea class="form-textarea" id="quoteDefault_responsabilidades_cliente" maxlength="2000"></textarea></div>
+                  <div class="form-group"><label for="quoteDefault_consideracoes_gerais">Considerações gerais (padrão)</label><textarea class="form-textarea" id="quoteDefault_consideracoes_gerais" maxlength="2000"></textarea></div>
+                  <p class="document-help">Os textos ficam salvos na sua conta e preenchem os próximos orçamentos. Você pode editar ou remover o texto em cada proposta.</p>
+                  <div class="form-actions"><button class="btn btn-primary" type="submit">Salvar textos padrão</button></div>
                 </form>
               </details>
               <h4 id="quoteHistory">Meus orçamentos</h4>
