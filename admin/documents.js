@@ -51,7 +51,7 @@ window.UbaranasDocuments = (() => {
     popup.opener = null;
     const isProposal = kind === "proposal";
     const proposalColorScheme = isProposal ? '<meta name="color-scheme" content="only light">' : "";
-    const stylesheet = new URL(isProposal ? "/admin/proposal.css?v=5" : "/admin/documents.css", window.location.origin)
+    const stylesheet = new URL(isProposal ? "/admin/proposal.css?v=6" : "/admin/documents.css", window.location.origin)
       .href;
     popup.document.open();
     popup.document.write(

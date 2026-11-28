@@ -71,7 +71,7 @@ assert(!html.includes('name="color-scheme"'));
 const printReport = printHandler;
 assert(docs.open("<article>Proposta de teste</article>", "proposal", "Proposta"));
 assert(html.includes("Baixar PDF para imprimir"));
-assert(html.includes('/admin/proposal.css?v=5'));
+assert(html.includes('/admin/proposal.css?v=6'));
 assert(html.includes('<meta name="color-scheme" content="only light">'));
 assert(html.indexOf('name="color-scheme"') < html.indexOf('rel="stylesheet"'));
 const source = fs
