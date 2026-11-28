@@ -52,16 +52,19 @@ window.UbaranasProposalPdf = (() => {
       box(0, 0, 210, 2, blue);
       box(0, 2, 210, first ? 23 : 13, navy);
       const aspect = canvas.width / canvas.height;
-      const height = Math.min(first ? 15 : 8, (first ? 28 : 17) / aspect);
-      pdf.addImage(logoData, "PNG", left, first ? 6 : 4, height * aspect, height, "marca");
-      line("GRUPO UBARANAS", left + (first ? 32 : 20), first ? 12 : 10.5, { size: first ? 14 : 10, bold: true, color: "#ffffff" });
+      const badgeWidth = first ? 31 : 18, badgeHeight = first ? 19 : 10;
+      const badgeY = first ? 4 : 3.5;
+      const height = Math.min(badgeHeight-2, (badgeWidth-2)/aspect);
+      box(left,badgeY,badgeWidth,badgeHeight,"#ffffff");
+      pdf.addImage(logoData,"PNG",left+(badgeWidth-height*aspect)/2,badgeY+(badgeHeight-height)/2,height*aspect,height,"marca");
+      line("GRUPO UBARANAS", left + (first ? 36 : 22), first ? 12 : 10.5, { size: first ? 14 : 10, bold: true, color: "#ffffff" });
       if (first) {
-        line("Elétrica · Automação · Segurança eletrônica", left + 32, 17, { color: "#dce7f0" });
+        line("Elétrica · Automação · Segurança eletrônica", left + 36, 17, { color: "#dce7f0" });
         line("(21) 97743-3837 · grupoubaranas.com.br", right, 9, { size: 8, color: "#ffffff", align: "right" });
         line("contato@grupoubaranas.com.br", right, 13, { size: 8, color: "#ffffff", align: "right" });
         line("CNPJ 49.187.630/0001-06", right, 17, { size: 8, color: "#ffffff", align: "right" });
       } else {
-        line(textOf(paper.querySelector(".ref strong")), right, 10.5, { size: 9, color: "#ffffff", align: "right" });
+        line(textOf(paper.querySelector(".ref strong")), right, 10.5, { size: 10, bold:true, color: "#ffffff", align: "right" });
       }
       y = first ? 34 : 23;
     }
@@ -93,8 +96,8 @@ window.UbaranasProposalPdf = (() => {
       return element ? [...element.childNodes].map(node => node.nodeName === "BR" ? "\n" : node.textContent + (node.nodeName === "STRONG" ? "\n" : "")).join("").trim() : "";
     }
     const columns = [
-      { x: 14, width: 9 }, { x: 26, width: 95 }, { x: 124, width: 17 },
-      { x: 145, width: 24 }, { x: 173, width: 23 }
+      { x: 14, width: 8 }, { x: 24, width: 102 }, { x: 128, width: 16 },
+      { x: 146, width: 25 }, { x: 174, width: 22 }
     ];
     function tableHeader() {
       box(left, y, right-left, 7, navy);
@@ -105,11 +108,13 @@ window.UbaranasProposalPdf = (() => {
     page(true);
     const titleLines = wrap(textOf(el("h1")),115,19,true);
     const subtitleLines = wrap(textOf(el(".subtitle")),115);
-    const referenceLines = wrap(words(el(".ref")),62);
+    const [referenceNumber,...referenceDetails] = words(el(".ref")).split("\n");
+    const referenceLines = wrap(referenceDetails.join("\n"),62);
     drawLines(titleLines,left,y,{size:19,bold:true},8);
     drawLines(subtitleLines,left,y+titleLines.length*8);
-    drawLines(referenceLines,right,y-3,{align:"right"});
-    y += Math.max(titleLines.length*8+subtitleLines.length*4,referenceLines.length*4)+3;
+    line(referenceNumber,right,y-3,{size:12,bold:true,color:navy,align:"right"});
+    drawLines(referenceLines,right,y+2,{align:"right"});
+    y += Math.max(titleLines.length*8+subtitleLines.length*4,referenceLines.length*4+5)+3;
 
     const clientColumns = [...paper.querySelectorAll(".client > div")].map(entry => ({
       label: textOf(entry.firstElementChild),
@@ -183,6 +188,28 @@ window.UbaranasProposalPdf = (() => {
           drawLines(condition.lines,x,y+5);
         }
         y += height;
+      }
+    }
+    const terms = [...paper.querySelectorAll(".commercial-terms")].map(term => ({
+      title: textOf(term.querySelector("h3")),
+      text: textOf(term.querySelector("p"))
+    }));
+    const shortTerms = terms.map(term => wrap(term.text,columnWidth));
+    if (terms.length===2 && shortTerms.every(lines => lines.length<=5)) {
+      const height = 6+Math.max(...shortTerms.map(lines=>lines.length))*3.8;
+      reserve(height);
+      for (const [column,term] of terms.entries()) {
+        const x = left+column*(columnWidth+12);
+        line(term.title,x,y+1,{bold:true});
+        drawLines(shortTerms[column],x,y+5,{},3.8);
+      }
+      y += height;
+    } else {
+      for (const term of terms) {
+        const height = 12+wrap(term.text,right-left).length*4.05;
+        reserve(height <= bottom-23 ? height : 16);
+        paragraph(term.title,{size:10,bold:true,before:2});
+        paragraph(term.text,{after:3});
       }
     }
     const approvalTitle = wrap(textOf(el(".approval strong")),110,9,true);

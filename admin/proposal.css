@@ -40,3 +40,70 @@
   color: #087ba3;
   font-weight: bold;
 }
+.proposal-page .brand img {
+  width: 72px;
+  height: 62px;
+  padding: 6px;
+  background: white;
+  border-radius: 5px;
+}
+.proposal-page .ref strong {
+  font-size: 15px;
+}
+.commercial-terms {
+  margin: 0 0 12px;
+}
+.commercial-terms h3 {
+  font-size: 12px;
+  margin: 0 0 3px;
+  break-after: avoid;
+}
+.commercial-terms p {
+  margin: 0;
+  white-space: pre-wrap;
+}
+@media screen and (max-width: 500px) {
+  .proposal-page .paper thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    clip-path: inset(50%);
+    overflow: hidden;
+  }
+  .proposal-page .paper tbody {
+    display: block;
+  }
+  .proposal-page .paper tbody tr {
+    display: grid;
+    grid-template-columns: repeat(3,minmax(0,1fr));
+    padding: 8px 0;
+    border-bottom: 1px solid #e2e9f0;
+  }
+  .proposal-page .paper tbody td {
+    border: 0;
+    padding: 4px 6px;
+  }
+  .proposal-page .paper tbody .item-no,
+  .proposal-page .paper tbody .description,
+  .proposal-page .paper .quote-group td {
+    grid-column: 1 / -1;
+  }
+  .proposal-page .paper tbody .description strong {
+    font-size: 13px;
+    line-height: 1.45;
+  }
+  .proposal-page .paper tbody .qty,
+  .proposal-page .paper tbody .money {
+    text-align: left;
+    white-space: normal;
+  }
+  .proposal-page .paper tbody .qty::before,
+  .proposal-page .paper tbody .money::before {
+    display: block;
+    font-weight: bold;
+    color: #52657b;
+  }
+  .proposal-page .paper tbody .qty::before { content: "Qtd."; }
+  .proposal-page .paper tbody .money:nth-child(4)::before { content: "Unitário"; }
+  .proposal-page .paper tbody .money:nth-child(5)::before { content: "Total"; }
+}

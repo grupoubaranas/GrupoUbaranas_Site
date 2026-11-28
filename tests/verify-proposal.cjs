@@ -8,6 +8,15 @@ const html=render(quote,{numero:"OS-TESTE",endereco:"Local <teste>"});
 for(const text of ["ORC-TESTE","OS-TESTE","Escopo salvo","Na conclusão","FAVORECIDO TESTE","CHAVE-TESTE","BANCO TESTE","00000-0","1.280,00","510,00","08/11/2026"])assert(html.includes(text),text);
 assert(!html.includes("<script>"));assert(!html.includes("<img src=x"));assert(html.includes("&lt;script&gt;"));assert(html.includes("Instalação &lt;teste&gt;"));
 assert(!html.includes("EXEMPLO"));assert(!html.includes("Página 1"));
+assert(!html.includes('class="commercial-terms"'));
+const withTerms=render({...quote,condicoes:{...quote.condicoes,
+  responsabilidades_cliente:"Liberar acesso.\nDisponibilizar <sanitário>.",
+  consideracoes_gerais:"Serviços extras exigem orçamento complementar."}},undefined,{global:true});
+assert(withTerms.includes("Serviços por conta do cliente"));
+assert(withTerms.includes("Liberar acesso.\nDisponibilizar &lt;sanitário&gt;."));
+assert(withTerms.includes("Considerações gerais"));
+assert(withTerms.includes("Serviços extras exigem orçamento complementar."));
+assert(!withTerms.includes("<table>"));
 const legacy=render({...quote,condicoes:undefined,dados_pagamento:undefined,observacoes:null},undefined);
 assert(legacy.includes("Não informado nesta proposta."));assert(!legacy.includes('class="payment"'));
 const long=render({...quote,itens:Array.from({length:100},(_,i)=>({descricao:`Item ${i} `+"Texto ".repeat(70),quantidade:1,valor_unitario:1})),total:100},{});

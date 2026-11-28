@@ -31,6 +31,7 @@ window.UbaranasQuotes = (() => {
  let context,quotes=[],works=[],saving=false;
  let defaults={validity:15,uf:"SP",regime:"nao_desonerado"},latestMonth="2026-10";
  const math=window.UbaranasQuoteMath;
+ const conditionFields=["escopo","pagamento","prazo","materiais","garantia","responsabilidades_cliente","consideracoes_gerais"];
  const referenceByRow=new WeakMap();
  const escape=value=>String(value??"").replace(/[&<>"']/g,char=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[char]));
  const open=order=>["rascunho","pendente","andamento"].includes(order.status);
@@ -278,7 +279,7 @@ window.UbaranasQuotes = (() => {
   byId("quoteMode").value=quote.condicoes?.modalidade||"completo";
   byId("quoteNotes").value=quote.observacoes||"";
   if(!duplicate)byId("quoteValidity").value=quote.validade;
-  for(const key of ["escopo","pagamento","prazo","materiais","garantia"])byId("quoteCondition_"+key).value=quote.condicoes?.[key]||"";
+  for(const key of conditionFields)byId("quoteCondition_"+key).value=quote.condicoes?.[key]||"";
   const financial=quote.condicoes?.financeiro;
   byId("quoteBDI").value=financial?.bdi??0;
   byId("quoteExpenses").value=financial?.despesas??0;
@@ -295,7 +296,7 @@ window.UbaranasQuotes = (() => {
    const financial=adjustments();
    const calculated=math.calculate(readItems(),financial);const orderId=byId("quoteOrder").value;
    if(orderId&&!context.getOrders().some(order=>order.id===orderId&&open(order)))throw new Error("Selecione uma OS em aberto.");
-   const payload={ordem_id:orderId||null,obra_id:orderId?null:byId("quoteWork").value||null,servico:orderId?null:byId("quoteTitle").value.trim(),validade:byId("quoteValidity").value,itens:calculated.items.map(({total_centavos,...item})=>item),observacoes:byId("quoteNotes").value.trim()||null,condicoes:Object.fromEntries(["escopo","pagamento","prazo","materiais","garantia"].map(key=>[key,byId("quoteCondition_"+key).value.trim()]))};
+   const payload={ordem_id:orderId||null,obra_id:orderId?null:byId("quoteWork").value||null,servico:orderId?null:byId("quoteTitle").value.trim(),validade:byId("quoteValidity").value,itens:calculated.items.map(({total_centavos,...item})=>item),observacoes:byId("quoteNotes").value.trim()||null,condicoes:Object.fromEntries(conditionFields.map(key=>[key,byId("quoteCondition_"+key).value.trim()]))};
    saving=true;byId("saveQuote").disabled=true;
    payload.condicoes.financeiro=financial;
    payload.condicoes.modalidade=byId("quoteMode").value;
