@@ -67,6 +67,11 @@ assert(
 assert(docs.open(docs.report(order), "report", order.numero));
 assert.equal(popup.opener, null);
 assert(html.includes("/admin/documents.css"));
+assert(!html.includes('name="color-scheme"'));
+assert(docs.open("<article>Proposta de teste</article>", "proposal", "Proposta"));
+assert(html.includes('/admin/proposal.css?v=3'));
+assert(html.includes('<meta name="color-scheme" content="only light">'));
+assert(html.indexOf('name="color-scheme"') < html.indexOf('rel="stylesheet"'));
 const source = fs
   .readFileSync("admin/admin.js", "utf8")
   .replace(/\}\)\(\);\s*$/, "globalThis.testApi = {printSavedOrder}; })();");
