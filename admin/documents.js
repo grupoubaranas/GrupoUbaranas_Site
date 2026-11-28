@@ -51,16 +51,40 @@ window.UbaranasDocuments = (() => {
     popup.opener = null;
     const isProposal = kind === "proposal";
     const proposalColorScheme = isProposal ? '<meta name="color-scheme" content="only light">' : "";
-    const stylesheet = new URL(isProposal ? "/admin/proposal.css?v=3" : "/admin/documents.css", window.location.origin)
+    const stylesheet = new URL(isProposal ? "/admin/proposal.css?v=4" : "/admin/documents.css", window.location.origin)
       .href;
     popup.document.open();
     popup.document.write(
-      `<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">${proposalColorScheme}<meta name="referrer" content="no-referrer"><title>${escape(title)}</title><link rel="stylesheet" href="${escape(stylesheet)}"></head><body class="${kind === "label" ? "label-page" : kind === "proposal" ? "proposal-page" : "report-page"}"><div class="print-toolbar"><button type="button" id="printDocument">Imprimir / Salvar em PDF</button><p>${kind === "label" ? "Etiqueta de 18 × 12 cm. Imprima em escala 100%, sem cabeçalhos ou rodapés. Ative a impressão dos gráficos de fundo para manter as cores. Confira se o papel comporta a etiqueta. Observações extensas ficam disponíveis no relatório." : "Escolha Salvar como PDF na janela de impressão."}</p></div>${content}</body></html>`,
+      `<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">${proposalColorScheme}<meta name="referrer" content="no-referrer"><title>${escape(title)}</title><link rel="stylesheet" href="${escape(stylesheet)}"></head><body class="${kind === "label" ? "label-page" : kind === "proposal" ? "proposal-page" : "report-page"}"><div class="print-toolbar"><button type="button" id="printDocument">${isProposal ? "Baixar PDF para imprimir" : "Imprimir / Salvar em PDF"}</button>${isProposal ? '<a id="proposalPdfLink" hidden>Baixar PDF pronto</a>' : ""}<p id="printStatus" role="status">${isProposal ? "Abra o PDF baixado para imprimir." : kind === "label" ? "Etiqueta de 18 × 12 cm. Imprima em escala 100%, sem cabeçalhos ou rodapés. Ative a impressão dos gráficos de fundo para manter as cores. Confira se o papel comporta a etiqueta. Observações extensas ficam disponíveis no relatório." : "Escolha Salvar como PDF na janela de impressão."}</p></div>${content}</body></html>`,
     );
     popup.document.close();
-    popup.document
-      .getElementById("printDocument")
-      .addEventListener("click", async () => {
+    const button = popup.document.getElementById("printDocument");
+    if (isProposal) {
+      let fileUrl;
+      button.addEventListener("click", async () => {
+        const status = popup.document.getElementById("printStatus");
+        const link = popup.document.getElementById("proposalPdfLink");
+        button.disabled = true;
+        status.textContent = "Gerando PDF…";
+        try {
+          if (!fileUrl) {
+            const file = await window.UbaranasProposalPdf.create(popup.document.querySelector(".paper"));
+            fileUrl = popup.URL.createObjectURL(file);
+            link.href = fileUrl;
+            link.download = title.replace(/[^a-z\d _-]/gi, "-") + ".pdf";
+            link.hidden = false;
+            popup.addEventListener("pagehide", () => popup.URL.revokeObjectURL(fileUrl), { once: true });
+          }
+          status.textContent = "PDF pronto. Abra o arquivo baixado para imprimir.";
+          link.click();
+        } catch {
+          status.textContent = "Não foi possível gerar o PDF. Tente novamente.";
+        } finally {
+          button.disabled = false;
+        }
+      });
+    } else {
+      button.addEventListener("click", async () => {
         await Promise.all(
           [...popup.document.images].map((image) =>
             image.decode().catch(() => {}),
@@ -68,6 +92,7 @@ window.UbaranasDocuments = (() => {
         );
         popup.print();
       });
+    }
     return true;
   }
   return { label, report, summary, open, consultationUrl };

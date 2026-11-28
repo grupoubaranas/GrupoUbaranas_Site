@@ -27,3 +27,16 @@
 :root {
   color-scheme: only light;
 }
+.proposal-page .print-toolbar {
+  justify-content: flex-start;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+}
+.proposal-page .print-toolbar p {
+  flex-basis: 100%;
+  margin: 0;
+}
+.proposal-page .print-toolbar a {
+  color: #087ba3;
+  font-weight: bold;
+}
